@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ελληνικά — тренажёр греческого</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1c2333;--mut:#6b7488;--pri:#1f5fbf;--ok:#1e9e5a;--bad:#d64545;--bd:#dde2ee}
+@media(prefers-color-scheme:dark){:root{--bg:#12161f;--card:#1b2130;--ink:#e8ecf5;--mut:#94a0b8;--pri:#5b9bff;--bd:#2c3550}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:12px 16px;background:var(--pri);color:#fff;font-weight:700;font-size:18px}
+main{max-width:860px;margin:0 auto;padding:12px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+nav button,.btn{border:1px solid var(--bd);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.on,.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px;border:1px solid var(--bd);border-radius:20px;font-size:13px;cursor:pointer;user-select:none}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.q{font-size:26px;font-weight:600;margin:6px 0 4px}.sub{color:var(--mut);font-size:14px;margin-bottom:10px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opt{padding:12px;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--ink);font-size:17px;cursor:pointer;text-align:left}
+.opt:hover{border-color:var(--pri)}.opt.ok{border-color:var(--ok);background:rgba(30,158,90,.15)}.opt.bad{border-color:var(--bad);background:rgba(214,69,69,.15)}
+input[type=text],textarea,select{width:100%;padding:11px;font-size:18px;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--ink)}
+.fb{margin-top:10px;padding:10px;border-radius:8px;font-size:15px}.fb.ok{background:rgba(30,158,90,.15)}.fb.bad{background:rgba(214,69,69,.15)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.row>*{flex:0 0 auto}
+.flash{min-height:180px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:30px;font-weight:600;cursor:pointer;border:2px dashed var(--bd);border-radius:14px;padding:20px}
+.bar{height:6px;background:var(--bd);border-radius:4px;overflow:hidden;margin-bottom:10px}.bar>div{height:100%;background:var(--pri)}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:left}
+.small{font-size:13px;color:var(--mut)}h3{margin:4px 0 8px}code{background:var(--bd);padding:1px 5px;border-radius:4px}
+</style></head><body>
+<header>🇬🇷 Ελληνικά — тренажёр греческого</header>
+<main>
+<nav id="nav"></nav>
+<div class="card" id="topics"></div>
+<div id="stage"></div>
+</main>
+<script>
+const BASE_TOPICS={
+people:'Люди и профессии',places:'Места и здания',nature:'Природа и животные',food:'Еда и напитки',things:'Предметы и транспорт',study:'Учёба и понятия',
+numbers:'Числительные',countries:'Страны',nationalities:'Национальности',languages:'Языки',phrases:'Личная информация (фразы)',
+likes:'Μου αρέσει — занятия',verbsA:'Глаголы тип А (-ω)',verbsB:'Глаголы тип Б1 (-άω)',vocative:'Звательный падеж'};
+const NOUN_TOPICS=['people','places','nature','food','things','study','countries','nationalities'];
+const RAW=`
+people|ο φίλος|друг
+people|η φίλη|подруга
+people|ο δάσκαλος|учитель
+people|η δασκάλα|учительница
+people|ο καθηγητής|преподаватель, профессор
+people|η καθηγήτρια|преподавательница
+people|ο μαθητής|школьник, ученик
+people|η μαθήτρια|школьница, ученица
+people|ο φοιτητής|студент
+people|η φοιτήτρια|студентка
+people|ο κύριος|господин
+people|η κυρία|госпожа, дама
+people|το παιδί|ребёнок
+people|το αγόρι|мальчик
+people|το κορίτσι|девочка
+people|ο γιατρός|врач
+people|ο κουμπάρος|кум, свидетель на свадьбе
+people|ο θεός|бог
+places|το μουσείο|музей
+places|το νοσοκομείο|больница
+places|το θέατρο|театр
+places|το εστιατόριο|ресторан
+places|η βιβλιοθήκη|библиотека
+places|το αεροδρόμιο|аэропорт
+places|το ξενοδοχείο|гостиница, отель
+places|η ταβέρνα|таверна
+places|το φαρμακείο|аптека
+places|η τράπεζα|банк
+places|το περίπτερο|киоск
+places|το λιμάνι|порт
+places|το σπίτι|дом
+places|ο δρόμος|улица, дорога
+places|ο κινηματογράφος|кинотеатр, кино
+places|το πανεπιστήμιο|университет
+places|ο φούρνος|пекарня, печь
+places|η Λευκωσία|Никосия
+places|η Λάρνακα|Ларнака
+nature|ο ήλιος|солнце
+nature|ο ουρανός|небо
+nature|η θάλασσα|море
+nature|η γάτα|кошка
+nature|ο σκύλος|собака
+nature|τα ζώα|животные
+nature|οι γάτες|кошки (мн.)
+nature|οι σκύλοι|собаки (мн.)
+food|η τυρόπιτα|сырный пирог
+food|η σοκολάτα|шоколад
+food|το παγωτό|мороженое
+food|η τούρτα|торт
+food|το καρπούζι|арбуз
+food|ο καφές|кофе
+food|ο φραπές|фраппе
+food|η μπίρα|пиво
+food|το ούζο|узо
+food|το σουβλάκι|сувлаки
+things|η μπάλα|мяч
+things|το τρένο|поезд
+things|το λεωφορείο|автобус
+things|το ταξί|такси
+things|το αυτοκίνητο|автомобиль
+things|το ποδήλατο|велосипед
+things|η τσάντα|сумка
+things|ο υπολογιστής|компьютер
+things|το τηλέφωνο|телефон
+things|το κινητό|мобильный телефон
+things|ο μαρκαδόρος|маркер, фломастер
+things|ο αναπτήρας|зажигалка
+things|το τσιγάρο|сигарета
+things|το τραπέζι|стол
+things|ο χάρτης|карта
+things|το χαρτί|бумага
+study|το μάθημα|урок, занятие
+study|το διάλειμμα|перемена, перерыв
+study|η τάξη|класс
+study|ο πίνακας|доска
+study|το βιβλίο|книга
+study|η σελίδα|страница
+study|το όνομα|имя, название
+study|το πρόβλημα|проблема
+study|η γραμματική|грамматика
+study|η ιστορία|история
+study|η φιλοσοφία|философия
+study|η πολιτική|политика
+study|η μουσική|музыка
+numbers|μηδέν|0 (ноль)
+numbers|ένα|1 (один)
+numbers|δύο|2 (два)
+numbers|τρία|3 (три)
+numbers|τέσσερα|4 (четыре)
+numbers|πέντε|5 (пять)
+numbers|έξι|6 (шесть)
+numbers|επτά~εφτά|7 (семь)
+numbers|οκτώ~οχτώ|8 (восемь)
+numbers|εννέα~εννιά|9 (девять)
+numbers|δέκα|10 (десять)
+numbers|έντεκα|11 (одиннадцать)
+numbers|δώδεκα|12 (двенадцать)
+numbers|δεκατρία|13 (тринадцать)
+numbers|δεκατέσσερα|14 (четырнадцать)
+numbers|δεκαπέντε|15 (пятнадцать)
+numbers|δεκαέξι|16 (шестнадцать)
+numbers|δεκαεπτά~δεκαεφτά|17 (семнадцать)
+numbers|δεκαοκτώ~δεκαοχτώ|18 (восемнадцать)
+numbers|δεκαεννέα~δεκαεννιά|19 (девятнадцать)
+numbers|είκοσι|20 (двадцать)
+numbers|τριάντα|30 (тридцать)
+numbers|σαράντα|40 (сорок)
+numbers|πενήντα|50 (пятьдесят)
+numbers|εξήντα|60 (шестьдесят)
+numbers|εβδομήντα|70 (семьдесят)
+numbers|ογδόντα|80 (восемьдесят)
+numbers|ενενήντα|90 (девяносто)
+numbers|εκατό|100 (сто)
+numbers|διακόσια|200 (двести)
+numbers|χίλια|1000 (тысяча)
+languages|τα ελληνικά|греческий язык
+languages|τα αγγλικά|английский язык
+languages|τα ρωσικά|русский язык
+languages|τα ουκρανικά|украинский язык
+languages|τα γερμανικά|немецкий язык
+languages|τα γαλλικά|французский язык
+languages|τα ισπανικά|испанский язык
+languages|τα ιταλικά|итальянский язык
+languages|τα πορτογαλικά|португальский язык
+languages|τα τουρκικά|турецкий язык
+languages|τα αραβικά|арабский язык
+languages|τα βουλγαρικά|болгарский язык
+languages|τα πολωνικά|польский язык
+languages|τα σερβικά|сербский язык
+languages|τα ρουμανικά|румынский язык
+languages|τα εβραϊκά|иврит
+languages|τα κινέζικα|китайский язык
+languages|τα γιαπωνέζικα|японский язык
+languages|τα ολλανδικά|нидерландский язык
+languages|τα σουηδικά|шведский язык
+phrases|Πώς σε λένε;|Как тебя зовут?
+phrases|Με λένε …|Меня зовут …
+phrases|Χαίρω πολύ!|Очень приятно!
+phrases|Από πού είσαι;|Откуда ты?
+phrases|Είμαι από την Κύπρο.|Я из Кипра. (пример)
+phrases|Μιλάς ελληνικά;|Ты говоришь по-гречески?
+phrases|Τι γλώσσες μιλάς;|На каких языках ты говоришь?
+phrases|Μιλάω αγγλικά και ρωσικά.|Я говорю по-английски и по-русски.
+phrases|Δεν μιλάω καθόλου.|Я совсем не говорю.
+phrases|Πού μένεις;|Где ты живёшь?
+phrases|Έχεις τηλέφωνο;|У тебя есть телефон?
+phrases|Είσαι παντρεμένος;|Ты женат?
+phrases|παντρεμένος~παντρεμένη|женатый / замужняя
+phrases|ελεύθερος~ελεύθερη|холостой / свободная
+phrases|χωρισμένος~χωρισμένη|разведённый / разведённая
+phrases|Έχεις παιδιά;|У тебя есть дети?
+phrases|Όχι, δεν έχω παιδιά ακόμα.|Нет, у меня пока нет детей.
+phrases|Πώς λένε τα παιδιά σου;|Как зовут твоих детей?
+phrases|Πώς τον λένε;|Как его зовут?
+phrases|Πώς τη λένε;|Как её зовут?
+phrases|Πόσων χρονών είσαι;|Сколько тебе лет?
+phrases|Τι δουλειά κάνεις;|Кем ты работаешь?
+phrases|Πού δουλεύεις;|Где ты работаешь?
+phrases|Σου αρέσει ο καφές;|Тебе нравится кофе?
+phrases|Τι σου αρέσει να κάνεις;|Что тебе нравится делать?
+phrases|Τι κάνεις στον ελεύθερο χρόνο σου;|Что ты делаешь в свободное время?
+phrases|Έτσι κι έτσι.|Так себе.
+likes|διαβάζω|читать
+likes|μαθαίνω ελληνικά|учить греческий
+likes|ακούω μουσική|слушать музыку
+likes|χορεύω|танцевать
+likes|ζωγραφίζω|рисовать
+likes|κάνω βόλτα|гулять
+likes|κάνω διάλειμμα|делать перерыв
+likes|βλέπω τηλεόραση|смотреть телевизор
+likes|κάνω σπορ|заниматься спортом
+likes|παίζω κιθάρα|играть на гитаре
+likes|δουλεύω|работать
+`;
+const COUNTRIES=[['η Ελλάδα','Греция','Έλληνας','Ελληνίδα','грек','гречанка'],['η Κύπρος','Кипр','Κύπριος','Κύπρια','киприот','киприотка'],['η Ρωσία','Россия','Ρώσος','Ρωσίδα','русский','русская'],['η Ουκρανία','Украина','Ουκρανός','Ουκρανή','украинец','украинка'],['η Γερμανία','Германия','Γερμανός','Γερμανίδα','немец','немка'],['η Γαλλία','Франция','Γάλλος','Γαλλίδα','француз','француженка'],['η Ισπανία','Испания','Ισπανός','Ισπανίδα','испанец','испанка'],['η Ιταλία','Италия','Ιταλός','Ιταλίδα','итальянец','итальянка'],['η Αγγλία','Англия','Άγγλος','Αγγλίδα','англичанин','англичанка'],['η Αμερική','Америка','Αμερικανός','Αμερικανίδα','американец','американка'],['η Κίνα','Китай','Κινέζος','Κινέζα','китаец','китаянка'],['η Ιαπωνία','Япония','Ιάπωνας','Γιαπωνέζα','японец','японка'],['η Τουρκία','Турция','Τούρκος','Τουρκάλα','турок','турчанка'],['η Παλαιστίνη','Палестина','Παλαιστίνιος','Παλαιστίνια','палестинец','палестинка'],['η Βουλγαρία','Болгария','Βούλγαρος','Βουλγάρα','болгарин','болгарка'],['η Πολωνία','Польша','Πολωνός','Πολωνέζα','поляк','полька'],['η Σερβία','Сербия','Σέρβος','Σέρβα','серб','сербка'],['η Ρουμανία','Румыния','Ρουμάνος','Ρουμάνα','румын','румынка'],['η Γεωργία','Грузия','Γεωργιανός','Γεωργιανή','грузин','грузинка'],['η Ινδία','Индия','Ινδός','Ινδή','индиец','индианка'],['η Βραζιλία','Бразилия','Βραζιλιάνος','Βραζιλιάνα','бразилец','бразильянка'],['ο Καναδάς','Канада','Καναδός','Καναδή','канадец','канадка'],['η Ολλανδία','Нидерланды','Ολλανδός','Ολλανδέζα','голландец','голландка'],['η Σουηδία','Швеция','Σουηδός','Σουηδέζα','швед','шведка'],['η Ελβετία','Швейцария','Ελβετός','Ελβετίδα','швейцарец','швейцарка'],['η Αυστρία','Австрия','Αυστριακός','Αυστριακή','австриец','австрийка'],['η Πορτογαλία','Португалия','Πορτογάλος','Πορτογαλίδα','португалец','португалка'],['ο Λίβανος','Ливан','Λιβανέζος','Λιβανέζα','ливанец','ливанка'],['το Ισραήλ','Израиль','Ισραηλινός','Ισραηλινή','израильтянин','израильтянка']];
+const LIKE_ACT=['likes'];
+const VERBS={A:[['μένω','жить, оставаться'],['θέλω','хотеть'],['περιμένω','ждать'],['έχω','иметь'],['διαβάζω','читать'],['γράφω','писать'],['ανοίγω','открывать'],['κλείνω','закрывать'],['μαθαίνω','учить, узнавать'],['σπουδάζω','учиться (в вузе)'],['ξέρω','знать'],['καταλαβαίνω','понимать'],['αρχίζω','начинать(ся)'],['τελειώνω','заканчивать(ся)'],['δουλεύω','работать'],['πληρώνω','платить'],['αγοράζω','покупать']],
+B:[['μιλάω','говорить'],['αγαπάω','любить'],['περπατάω','ходить пешком'],['ρωτάω','спрашивать'],['απαντάω','отвечать'],['συναντάω','встречать'],['τραγουδάω','петь'],['σταματάω','останавливать(ся)'],['πεινάω','быть голодным'],['διψάω','хотеть пить'],['περνάω','проходить; проводить время']]};
+const SENT=[['A','Άννα, πού ___;','μένω','μένεις','Анна, где ты живёшь?'],['A','Τι ___ εδώ, παιδιά;','θέλω','θέλετε','Что вы хотите здесь, дети?'],['A','Εγώ δεν ___ αγγλικά.','ξέρω','ξέρω','Я не знаю английский.'],['A','…μήπως ___ εσύ τι λένε;','καταλαβαίνω','καταλαβαίνεις','…может, ты понимаешь, что говорят?'],['A','Ο Κώστας ___ στο Πανεπιστήμιο Κύπρου.','σπουδάζω','σπουδάζει','Костас учится в Университете Кипра.'],['A','Το μάθημα πάντα ___ στις 9.','αρχίζω','αρχίζει','Урок всегда начинается в 9.'],['A','___ στη μαμά σας;','γράφω','γράφετε','Вы пишете маме?'],['A','Η τράπεζα ___ στις 2.','κλείνω','κλείνει','Банк закрывается в 2.'],['A','Ο Χάρης και η Μάγδα ___ το μάθημα τώρα.','τελειώνω','τελειώνουν','Харис и Магда сейчас заканчивают урок.'],['A','Εμείς ___ ελληνικά.','μαθαίνω','μαθαίνουμε','Мы учим греческий.'],['A','___ τα βιβλία μας στη σελίδα 8.','ανοίγω','ανοίγουμε','Мы открываем наши книги на странице 8.'],['A','Αλίκη, τι ___;','περιμένω','περιμένεις','Алики, чего ты ждёшь?'],['A','Εμείς δεν ___ το τηλέφωνό σου ακόμα.','έχω','έχουμε','У нас ещё нет твоего телефона.'],['A','Τι ___ από το σουπερμάρκετ, Εύη;','αγοράζω','αγοράζεις','Что ты покупаешь в супермаркете, Эви?'],
+['B','Εσείς ___ ελληνικά τραγούδια;','τραγουδάω','τραγουδάτε','Вы поёте греческие песни?'],['B','Η Βασιλική ___ πολύ.','πεινάω','πεινάει','Василики очень голодна.'],['B','Η Βασιλική διψάει και ___ πολύ.','πεινάω','πεινάει','Василики хочет пить и очень голодна.'],['B','Πού ___ αυτό το λεωφορείο;','σταματάω','σταματάει','Где останавливается этот автобус?'],['B','Η Νίκη ___ πάρα πολύ τον πατέρα της.','αγαπάω','αγαπάει','Ники очень любит своего отца.'],['B','Παιδιά, πώς ___ στην Κύπρο;','περνάω','περνάτε','Дети, как вы проводите время на Кипре?'],['B','Κώστα, μήπως ___;','πεινάω','πεινάς','Костас, ты, может, голоден?'],['B','Ο Γιάννης και η Αλίκη ___ αγγλικά;','μιλάω','μιλάνε','Яннис и Алики говорят по-английски?'],['B','Ο Μάριος ___ τον καθηγητή.','ρωτάω','ρωτάει','Мариос спрашивает преподавателя.'],['B','Ο καθηγητής ___.','απαντάω','απαντάει','Преподаватель отвечает.'],['B','Πέτρο, γιατί δεν ___ στην ερώτησή μου;','απαντάω','απαντάς','Петрос, почему ты не отвечаешь на мой вопрос?'],['B','Δεν ___, γιατί δεν ξέρω την απάντηση.','απαντάω','απαντάω','Я не отвечаю, потому что не знаю ответа.'],['B','Βασίλη, ___;','διψάω','διψάς','Василис, хочешь пить?']];
+const VOC=[['ο Κώστας','Κώστα'],['ο Γιάννης','Γιάννη'],['ο Πέτρος','Πέτρο'],['η Ελένη','Ελένη'],['η Μαρία','Μαρία'],['ο Αλέξανδρος','Αλέξανδρε'],['ο Κωνσταντίνος','Κωνσταντίνε'],['ο κύριος','κύριε'],['ο γιατρός','γιατρέ'],['ο φίλος','φίλε'],['ο θεός','θεέ'],['ο κουμπάρος','κουμπάρε']];
+const LS='greekTrainer.v1';
+let store=JSON.parse(localStorage.getItem(LS)||'{"user":[],"topics":{},"prog":{}}');
+let ITEMS=[],TOPICS={},sel=new Set(),mode='cards';
+function slug(s){return 'u_'+s.toLowerCase().replace(/[^a-zа-яα-ω0-9]+/gi,'_')}
+function build(){
+ ITEMS=[];TOPICS={...BASE_TOPICS,...store.topics};
+ RAW.trim().split('\n').forEach(l=>{const p=l.split('|');if(p.length>=3)ITEMS.push({topic:p[0],gr:p[1].trim(),ru:p[2].trim()})});
+ COUNTRIES.forEach(c=>{ITEMS.push({topic:'countries',gr:c[0],ru:c[1]});
+  ITEMS.push({topic:'nationalities',gr:'ο '+c[2],ru:c[4]});ITEMS.push({topic:'nationalities',gr:'η '+c[3],ru:c[5]})});
+ VOC.forEach(v=>ITEMS.push({topic:'vocative',gr:v[1],ru:'звательный от: '+v[0],voc:true}));
+ VERBS.A.forEach(v=>ITEMS.push({topic:'verbsA',gr:v[0],ru:v[1]}));VERBS.B.forEach(v=>ITEMS.push({topic:'verbsB',gr:v[0],ru:v[1]}));
+ store.user.forEach(u=>ITEMS.push({...u,user:true}));
+ const seen=new Set();ITEMS=ITEMS.filter(i=>{i.id=i.topic+'|'+i.gr;if(seen.has(i.id))return false;seen.add(i.id);return true});
+ ITEMS=ITEMS.filter(i=>!i.voc);
+ if(!sel.size)Object.keys(TOPICS).forEach(t=>{if(!['vocative'].includes(t))sel.add(t)});
+}
+function save(){localStorage.setItem(LS,JSON.stringify(store))}
+const $=s=>document.querySelector(s);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuffle(a).slice(0,n);
+const dispGr=s=>s.split('~').join(' / ');
+const norm=(s,strict)=>{s=s.toLowerCase().replace(/ς/g,'σ').replace(/[.,;!?…·]/g,'').replace(/\s+/g,' ').trim();return strict?s:s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')};
+function strictOn(){return $('#strict')&&$('#strict').checked}
+function variantsRu(s){const out=[];s.split(/[,;/]|~/).forEach(x=>{x=x.trim();if(!x)return;out.push(x);const y=x.replace(/\(.*?\)/g,'').trim();if(y)out.push(y);const m=x.match(/\((.*?)\)/);if(m)out.push(m[1])});return out}
+function grVariants(s){return s.split('~').map(x=>x.trim())}
+function selItems(filter){let a=ITEMS.filter(i=>sel.has(i.topic));if(filter)a=a.filter(filter);return a}
+function prog(id){return store.prog[id]||(store.prog[id]={c:0,w:0})}
+function mark(id,ok){if(!id)return;const p=prog(id);ok?p.c++:p.w++;save()}
+// accusative
+const MEND=[['ος','ο'],['ός','ό'],['ης','η'],['ής','ή'],['ας','α'],['άς','ά'],['ές','έ'],['ους','ου'],['ούς','ού']];
+function nounInfo(i){const m=i.gr.match(/^(ο|η|το) (\S+)$/);if(!m)return null;return {art:m[1],w:m[2]}}
+function accOf(i){const n=nounInfo(i);if(!n)return null;
+ if(n.art==='η')return {art:'την',w:n.w,full:'την '+n.w,nom:i.gr,g:'f'};
+ if(n.art==='το')return {art:'το',w:n.w,full:'το '+n.w,nom:i.gr,g:'n'};
+ let w=i.acc||null;if(!w){for(const [a,b] of MEND){if(n.w.endsWith(a)){w=n.w.slice(0,-a.length)+b;break}}}
+ if(!w)return null;return {art:'τον',w,full:'τον '+w,nom:i.gr,g:'m',stem:n.w}}
+function accAnswers(a){const r=[a.full];if(a.g==='f')r.push('τη '+a.w);return r}
+function accEligible(i){return NOUN_TOPICS.includes(i.topic)||i.user?!!accOf(i):false}
+// nav
+const MODES=[['cards','🃏 Карточки'],['mc','✅ Тест'],['type','⌨️ Перевод'],['acc','🎯 Винительный'],['conj','🔁 Спряжение'],['voc','📣 Звательный'],['base','📚 База / загрузка']];
+function drawNav(){$('#nav').innerHTML=MODES.map(m=>`<button class="${mode===m[0]?'on':''}" onclick="setMode('${m[0]}')">${m[1]}</button>`).join('')}
+function drawTopics(){
+ if(['base','conj','voc'].includes(mode)){$('#topics').style.display='none';return}
+ $('#topics').style.display='block';
+ const cnt=t=>ITEMS.filter(i=>i.topic===t).length;
+ $('#topics').innerHTML=`<div class="small" style="margin-bottom:6px">Темы (нажмите, чтобы включить/выключить):
+ <a href="#" onclick="allT(1);return false">все</a> · <a href="#" onclick="allT(0);return false">ничего</a></div><div class="chips">`+
+ Object.keys(TOPICS).filter(t=>cnt(t)).map(t=>`<span class="chip ${sel.has(t)?'on':''}" onclick="tog('${t}')">${TOPICS[t]} (${cnt(t)})</span>`).join('')+`</div>
+ <div class="row small"><label><input type="checkbox" id="strict"> строго учитывать ударения (в режимах с вводом)</label></div>`}
+function tog(t){sel.has(t)?sel.delete(t):sel.add(t);drawTopics();setup()}
+function allT(on){sel.clear();if(on)Object.keys(TOPICS).forEach(t=>{if(ITEMS.some(i=>i.topic===t))sel.add(t)});drawTopics();setup()}
+function setMode(m){mode=m;drawNav();drawTopics();setup()}
+function setup(){const f={cards:setupCards,mc:setupMC,type:setupType,acc:setupAcc,conj:setupConj,voc:setupVoc,base:drawBase}[mode];f()}
+// session engine
+let S=null;
+function startSession(qs,title){S={qs,i:0,score:0,wrong:[],title};showQ()}
+function showQ(){
+ if(S.i>=S.qs.length)return summary();
+ const q=S.qs[S.i];S.answered=false;
+ let h=`<div class="card"><div class="bar"><div style="width:${S.i/S.qs.length*100}%"></div></div><div class="small">${S.title} · ${S.i+1}/${S.qs.length} · верно: ${S.score}</div>
+ <div class="q">${q.prompt}</div><div class="sub">${q.sub||''}</div>`;
+ if(q.type==='mc'){h+=`<div class="opts">`+q.options.map((o,k)=>`<button class="opt" onclick="ansMC(${k})">${o}</button>`).join('')+`</div>`}
+ else{h+=`<input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ваш ответ"><div class="row"><button class="btn pri" onclick="ansType()">Проверить</button><button class="btn" onclick="skipQ()">Не знаю</button></div>`}
+ h+=`<div id="fb"></div><div id="nx"></div></div>`;$('#stage').innerHTML=h;
+ const inp=$('#ans');if(inp){inp.focus();inp.onkeydown=e=>{if(e.key==='Enter'){S.answered?nextQ():ansType()}}}}
+function finish(ok,q,given){
+ S.answered=true;if(ok)S.score++;else S.wrong.push(q);mark(q.id,ok);
+ $('#fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}">${ok?'✔ Верно!':'✘ Неверно. Правильно: <b>'+q.show+'</b>'}${q.explain?'<br><span class="small">'+q.explain+'</span>':''}</div>`;
+ $('#nx').innerHTML=`<div class="row"><button class="btn pri" id="nb" onclick="nextQ()">Дальше →</button></div>`;
+ const b=$('#nb');if(b)b.focus()}
+function ansMC(k){if(S.answered)return;const q=S.qs[S.i];const ok=q.options[k]===q.correct;
+ document.querySelectorAll('.opt').forEach((b,j)=>{if(q.options[j]===q.correct)b.classList.add('ok');else if(j===k)b.classList.add('bad');b.disabled=true});finish(ok,q)}
+function ansType(){if(S.answered)return;const q=S.qs[S.i];const v=$('#ans').value;if(!v.trim())return;const st=strictOn();
+ const ok=q.answers.some(a=>norm(a,st)===norm(v,st));$('#ans').disabled=true;finish(ok,q,v)}
+function skipQ(){if(S.answered)return;$('#ans').disabled=true;finish(false,S.qs[S.i])}
+function nextQ(){S.i++;showQ()}
+function summary(){const n=S.qs.length,p=Math.round(S.score/n*100);
+ $('#stage').innerHTML=`<div class="card"><h3>Результат: ${S.score} из ${n} (${p}%)</h3>`+
+ (S.wrong.length?`<p>Ошибки:</p><table>`+S.wrong.map(q=>`<tr><td>${q.prompt}</td><td><b>${q.show}</b></td></tr>`).join('')+`</table>`:'<p>Без ошибок! 🎉</p>')+
+ `<div class="row">${S.wrong.length?`<button class="btn pri" onclick="startSession(shuffle(S.wrong.map(q=>({...q}))),'Работа над ошибками')">Повторить ошибки</button>`:''}<button class="btn" onclick="setup()">Новая сессия</button></div></div>`}
+function setupBar(extra,fn){return `<div class="card"><div class="row"><label>Вопросов: <select id="nq" style="width:auto;font-size:15px"><option>10</option><option selected>20</option><option>40</option><option value="999">все</option></select></label>${extra||''}<button class="btn pri" onclick="${fn}">Начать</button></div></div>`}
+function nQ(){return +$('#nq').value}
+// cards
+let deck=[],cardFlip=false,cardDir='gr';
+function setupCards(){$('#stage').innerHTML=`<div class="card"><div class="row"><label>Лицевая сторона: <select id="dir" style="width:auto;font-size:15px"><option value="gr">Греческий</option><option value="ru">Русский</option></select></label><label><input type="checkbox" id="hard"> только слабые (ошибки ≥ верных)</label><button class="btn pri" onclick="startCards()">Начать</button></div></div>`}
+function startCards(){cardDir=$('#dir').value;let a=selItems();if($('#hard').checked)a=a.filter(i=>{const p=prog(i.id);return p.w>0&&p.w>=p.c});
+ if(!a.length){$('#stage').insertAdjacentHTML('beforeend','<div class="fb bad">Нет карточек по выбранным условиям.</div>');return}
+ deck=shuffle(a);S={total:deck.length,known:0};drawCard()}
+function drawCard(){if(!deck.length){$('#stage').innerHTML=`<div class="card"><h3>Колода пройдена 🎉</h3><button class="btn pri" onclick="setupCards()">Ещё раз</button></div>`;return}
+ cardFlip=false;const c=deck[0];const front=cardDir==='gr'?dispGr(c.gr):c.ru;
+ $('#stage').innerHTML=`<div class="card"><div class="bar"><div style="width:${S.known/S.total*100}%"></div></div><div class="small">${TOPICS[c.topic]} · осталось ${deck.length}</div><div class="flash" id="fl" onclick="flip()">${front}</div>
+ <div class="row"><button class="btn" onclick="cardRes(0)">Не знаю ↺</button><button class="btn pri" onclick="cardRes(1)">Знаю ✔</button></div><div class="small">Клик по карточке — перевернуть.</div></div>`}
+function flip(){const c=deck[0];cardFlip=!cardFlip;const gr=dispGr(c.gr);const front=cardDir==='gr'?gr:c.ru,back=cardDir==='gr'?c.ru:gr;$('#fl').textContent=cardFlip?back:front}
+function cardRes(ok){const c=deck.shift();mark(c.id,!!ok);if(ok)S.known++;else deck.splice(Math.min(deck.length,4),0,c);drawCard()}
+// MC
+function setupMC(){$('#stage').innerHTML=setupBar(`<label>Направление: <select id="dirm" style="width:auto;font-size:15px"><option value="mix">смешанное</option><option value="g2r">греческий → русский</option><option value="r2g">русский → греческий</option></select></label>`,'startMC()')}
+function startMC(){const pool=selItems();if(pool.length<4){alert('Выберите темы, где минимум 4 слова.');return}
+ const d=$('#dirm').value;const qs=pick(pool,nQ()).map(it=>{const dir=d==='mix'?(Math.random()<.5?'g2r':'r2g'):d;
+  const same=pool.filter(x=>x.id!==it.id&&x.topic===it.topic);const rest=pool.filter(x=>x.id!==it.id&&x.topic!==it.topic);
+  let dis=pick(same,3);if(dis.length<3)dis=dis.concat(pick(rest,3-dis.length));
+  const f=x=>dir==='g2r'?x.ru:dispGr(x.gr);const opts=shuffle([it,...dis].map(f));
+  return {type:'mc',id:it.id,prompt:dir==='g2r'?dispGr(it.gr):it.ru,sub:dir==='g2r'?'Выберите перевод':'Выберите греческое слово',options:opts,correct:f(it),show:f(it)}});
+ startSession(qs,'Тест')}
+// type
+function setupType(){$('#stage').innerHTML=setupBar(`<label>Направление: <select id="dirt" style="width:auto;font-size:15px"><option value="r2g">русский → греческий</option><option value="g2r">греческий → русский</option><option value="mix">смешанное</option></select></label>`,'startType()')}
+function startType(){const pool=selItems();if(!pool.length){alert('Выберите темы');return}const d=$('#dirt').value;
+ const qs=pick(pool,nQ()).map(it=>{const dir=d==='mix'?(Math.random()<.5?'g2r':'r2g'):d;
+  return dir==='r2g'?{type:'type',id:it.id,prompt:it.ru,sub:'Напишите по-гречески'+(NOUN_TOPICS.includes(it.topic)||/^(ο|η|το|τα|οι) /.test(it.gr)?' (с артиклем)':''),answers:grVariants(it.gr),show:dispGr(it.gr)}
+  :{type:'type',id:it.id,prompt:dispGr(it.gr),sub:'Напишите перевод по-русски',answers:variantsRu(it.ru),show:it.ru}});
+ startSession(qs,'Перевод')}
+// accusative
+const FRAMES={gen:['Βλέπω','Έχω','Ψάχνω','Θέλω'],people:['Βλέπω','Περιμένω','Ψάχνω','Ρωτάω','Συναντάω'],country:['Είμαι από']};
+function frameFor(i){if(i.topic==='countries')return pick(FRAMES.country,1)[0];if(['people','nationalities'].includes(i.topic))return pick(FRAMES.people,1)[0];return pick(FRAMES.gen,1)[0]}
+function setupAcc(){$('#stage').innerHTML=`<div class="card"><h3>Винительный падеж (αιτιατική), ед. число</h3>
+<table><tr><th>Род</th><th>Именительный → Винительный</th></tr>
+<tr><td>муж.</td><td>ο φίλος → <b>τον φίλο</b> · ο μαθητής → <b>τον μαθητή</b> · ο πίνακας → <b>τον πίνακα</b> · ο καφές → <b>τον καφέ</b></td></tr>
+<tr><td>жен.</td><td>η τσάντα → <b>την τσάντα</b> · η Ελλάδα → <b>την Ελλάδα</b> (окончание не меняется, меняется только артикль; в речи часто «τη» перед согласной)</td></tr>
+<tr><td>ср.</td><td>το βιβλίο → <b>το βιβλίο</b> (форма та же)</td></tr></table>
+<p class="small">Винительный нужен после переходных глаголов (βλέπω, θέλω, έχω, περιμένω…) и предлогов από, σε (→ στον/στην/στο), για, με. Не путайте: «Μου αρέσει <b>ο</b> καφές» — именительный (подлежащее), а «Θέλω <b>τον</b> καφέ» — винительный.</p></div>`+
+setupBar(`<label>Формат: <select id="accf" style="width:auto;font-size:15px"><option value="mc">выбор</option><option value="type">ввод</option><option value="mix">микс</option></select></label>`,'startAcc()')}
+function startAcc(){let pool=selItems(accEligible);if(!pool.length)pool=ITEMS.filter(accEligible);const f=$('#accf').value;
+ const qs=pick(pool,nQ()).map(it=>{const a=accOf(it);const fr=frameFor(it);const fmt=f==='mix'?(Math.random()<.5?'mc':'type'):f;
+  const expl=`${a.nom} → ${a.full}`+(a.g==='m'?' (муж.: артикль ο → τον, окончание меняется)':a.g==='f'?' (жен.: η → την, существительное не меняется)':' (ср.: форма не меняется)');
+  const prompt=`${fr} ___ (${a.nom})`;
+  if(fmt==='type')return {type:'type',id:it.id,prompt,sub:`Впишите артикль и существительное в винительном падеже · ${it.ru}`,answers:accAnswers(a),show:`${fr} ${a.full}`,explain:expl};
+  let ds=[a.nom];['τον','την','το'].forEach(x=>{if(x!==a.art)ds.push(x+' '+a.w)});
+  if(a.g==='m')ds.push('τον '+a.stem);if(a.g==='f')ds.push('τον '+a.w);if(a.g==='n')ds.push('ο '+a.w);
+  ds=[...new Set(ds)].filter(x=>x!==a.full);const opts=shuffle([a.full,...pick(ds,3)]);
+  return {type:'mc',id:it.id,prompt,sub:`Выберите правильную форму · ${it.ru}`,options:opts,correct:a.full,show:`${fr} ${a.full}`,explain:expl}});
+ startSession(qs,'Винительный')}
+// conj
+const EN={A:['ω','εις','ει','ουμε','ετε','ουν'],B:['άω','άς','άει','άμε','άτε','άνε']};
+const PR=['εγώ','εσύ','αυτός/αυτή/αυτό','εμείς','εσείς','αυτοί/αυτές/αυτά'];
+function forms(v,t){const stem=v.slice(0,t==='A'?-1:-2);return EN[t].map(e=>stem+e)}
+function setupConj(){$('#stage').innerHTML=`<div class="card"><h3>Спряжение глаголов (настоящее время)</h3>
+<table><tr><th></th><th>Тип А (κάν-ω)</th><th>Тип Б1 (μιλ-άω)</th></tr>${PR.map((p,i)=>`<tr><td>${p}</td><td>-${EN.A[i]}</td><td>-${EN.B[i]}</td></tr>`).join('')}</table></div>`+
+setupBar(`<label>Тип: <select id="ct" style="width:auto;font-size:15px"><option value="AB">А + Б1</option><option value="A">только А</option><option value="B">только Б1</option></select></label>
+<label>Задание: <select id="cm" style="width:auto;font-size:15px"><option value="sent">предложения</option><option value="drill">местоимение + глагол</option><option value="mix">микс</option></select></label>
+<label>Формат: <select id="cf" style="width:auto;font-size:15px"><option value="type">ввод</option><option value="mc">выбор</option></select></label>`,'startConj()')}
+function startConj(){const ts=$('#ct').value,m=$('#cm').value,fm=$('#cf').value;const qs=[];
+ const mk=(t,verb,ru,prompt,sub,ans,show,expl)=>{let o;const all=forms(verb,t);
+  if(fm==='mc'){let ds=all.filter(x=>x!==ans);ds=pick(ds,3);o={type:'mc',options:shuffle([ans,...ds]),correct:ans}}else o={type:'type',answers:[ans]};
+  return {...o,id:null,prompt,sub,show,explain:expl}};
+ const sents=SENT.filter(s=>ts.includes(s[0]));
+ const nS=m==='sent'?nQ():m==='mix'?Math.ceil(nQ()/2):0,nD=m==='drill'?nQ():m==='mix'?Math.floor(nQ()/2):0;
+ pick(sents,nS).forEach(s=>{qs.push(mk(s[0],s[3]===s[3]?(s[2]):'',s[4],s[1],`(${s[2]}) · ${s[4]}`,s[3],s[3],`${s[2]}: ${forms(s[2],s[0]).join(', ')}`))});
+ const vs=[];['A','B'].forEach(t=>{if(ts.includes(t))VERBS[t].forEach(v=>vs.push([t,v[0],v[1]]))});
+ for(let k=0;k<nD;k++){const [t,v,ru]=pick(vs,1)[0];const p=Math.random()*6|0;const ans=forms(v,t)[p];
+  qs.push(mk(t,v,ru,`${PR[p]} — ${v}`,`${ru} · тип ${t==='A'?'А':'Б1'}`,ans,ans,`${v}: ${forms(v,t).join(', ')}`))}
+ if(!qs.length){alert('Нет заданий');return}
+ startSession(shuffle(qs),'Спряжение')}
+// vocative
+function setupVoc(){$('#stage').innerHTML=`<div class="card"><h3>Звательный падеж (κλητική)</h3><p>-ος → <b>-ο</b> (Πέτρος → Πέτρο) · -ης → <b>-η</b> (Γιάννης → Γιάννη) · -ας → <b>-α</b> (Κώστας → Κώστα). Для длинных имён на -ος (3+ слога) и многих слов: -ος → <b>-ε</b> (Αλέξανδρε, κύριε, γιατρέ, φίλε, θεέ). Женские имена не меняются.</p></div>`+setupBar(`<label>Формат: <select id="vf" style="width:auto;font-size:15px"><option value="type">ввод</option><option value="mc">выбор</option></select></label>`,'startVoc()')}
+function startVoc(){const fm=$('#vf').value;const qs=pick(VOC,nQ()).map(v=>{const nom=v[0].replace(/^(ο|η) /,'');const prompt=`Γεια σου, ___! (${v[0]})`;
+ const ex=`${v[0]} → ${v[1]}`;
+ if(fm==='type')return {type:'type',id:null,prompt,sub:'Впишите имя в звательном падеже',answers:[v[1]],show:v[1],explain:ex};
+ let ds=[nom,nom.replace(/ς$/,''),nom.replace(/ος$/,'ε'),nom.replace(/[ςυ]$/,'ε')+'' ].filter(x=>x&&x!==v[1]);ds=[...new Set(ds)];
+ const ex2=VOC.map(x=>x[1]).filter(x=>x!==v[1]);while(ds.length<3)ds.push(pick(ex2,1)[0]);ds=[...new Set(ds)];
+ return {type:'mc',id:null,prompt,sub:'Выберите звательную форму',options:shuffle([v[1],...ds.slice(0,3)]),correct:v[1],show:v[1],explain:ex}});
+ startSession(qs,'Звательный')}
+// base
+function drawBase(){
+ const rows=Object.keys(TOPICS).map(t=>{const a=ITEMS.filter(i=>i.topic===t);if(!a.length)return '';const k=a.filter(i=>{const p=prog(i.id);return p.c>=3&&p.c>p.w}).length;
+  return `<tr><td>${TOPICS[t]}</td><td>${a.length}</td><td>${a.filter(i=>i.user).length}</td><td>${k}</td></tr>`}).join('');
+ $('#stage').innerHTML=`<div class="card"><h3>Статистика по темам</h3><table><tr><th>Тема</th><th>Слов</th><th>Из них добавлено</th><th>Выучено*</th></tr>${rows}</table><p class="small">*выучено = минимум 3 верных ответа и верных больше, чем ошибок.</p></div>
+ <div class="card"><h3>Пополнить базу</h3><p class="small">Формат строки: <code>тема;греческое слово с артиклем;перевод</code> (разделитель — ; или Tab или |). Необязательно 4-й столбец — своя форма винительного (только сущ.). Слова с «~» — варианты написания. Можно загрузить .csv / .txt / .tsv / .json (экспорт из этого приложения).</p>
+ <textarea id="paste" rows="6" style="font-size:15px" placeholder="еда;το ψωμί;хлеб&#10;еда;η μπανάνα;банан"></textarea>
+ <div class="row"><button class="btn pri" onclick="importText($('#paste').value)">Добавить из текста</button><input type="file" id="fi" accept=".csv,.txt,.tsv,.json" onchange="importFile(this.files[0])"></div><div id="imsg"></div></div>
+ <div class="card"><h3>Резервная копия</h3><div class="row"><button class="btn" onclick="exportData()">Скачать мою базу (JSON)</button><button class="btn" onclick="if(confirm('Удалить все добавленные слова?')){store.user=[];store.topics={};save();build();drawBase()}">Удалить добавленное</button><button class="btn" onclick="if(confirm('Сбросить прогресс?')){store.prog={};save();drawBase()}">Сбросить прогресс</button></div></div>`}
+function importText(txt){
+ const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let add=0,skip=0;
+ lines.forEach((l,ix)=>{const d=l.includes('\t')?'\t':l.includes(';')?';':l.includes('|')?'|':',';const p=l.split(d).map(x=>x.trim());
+  if(ix===0&&/^(topic|тема)$/i.test(p[0]))return;let t,gr,ru,acc;
+  if(p.length>=3){[t,gr,ru,acc]=p}else if(p.length===2){t='Мои слова';[gr,ru]=p}else{skip++;return}
+  if(!gr||!ru){skip++;return}let id=Object.keys(TOPICS).find(k=>k===t||TOPICS[k].toLowerCase()===t.toLowerCase());
+  if(!id){id=slug(t);store.topics[id]=t}
+  if(!store.user.some(u=>u.topic===id&&u.gr===gr)&&!ITEMS.some(i=>i.topic===id&&i.gr===gr)){const o={topic:id,gr,ru};if(acc)o.acc=acc;store.user.push(o);add++}else skip++});
+ save();build();sel.add([...Object.keys(TOPICS)].pop());drawBase();$('#imsg').innerHTML=`<div class="fb ok">Добавлено: ${add}. Пропущено/дубли: ${skip}.</div>`}
+function importFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{const t=r.result;
+ if(f.name.endsWith('.json')){try{const j=JSON.parse(t);(j.user||[]).forEach(u=>{if(!store.user.some(x=>x.topic===u.topic&&x.gr===u.gr))store.user.push(u)});Object.assign(store.topics,j.topics||{});save();build();drawBase();$('#imsg').innerHTML='<div class="fb ok">JSON загружен.</div>'}catch(e){$('#imsg').innerHTML='<div class="fb bad">Ошибка JSON</div>'}}
+ else importText(t)};r.readAsText(f,'utf-8')}
+function exportData(){const b=new Blob([JSON.stringify({user:store.user,topics:store.topics},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='greek_user_base.json';a.click()}
+build();drawNav();drawTopics();setup();
+</script></body></html>
